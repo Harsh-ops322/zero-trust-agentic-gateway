@@ -21,7 +21,7 @@ from .policy.acl import ACL
 from .policy.enforcer import PolicyEnforcer
 from .telemetry import security_event, setup_logging, setup_tracing
 
-acl = ACL(settings.policy_file)
+acl = ACL(settings.policy_file, settings.dev_api_keys)
 verifier = JwtVerifier(
     issuer=settings.jwt_issuer,
     audience=settings.jwt_audience,

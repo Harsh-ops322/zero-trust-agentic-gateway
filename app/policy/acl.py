@@ -4,9 +4,9 @@ import yaml
 
 
 class ACL:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, api_keys: dict[str, str] | None = None) -> None:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        self.api_keys: dict[str, str] = raw["api_keys"]
+        self.api_keys: dict[str, str] = api_keys or {}
         self.roles = {name: self._resolve(name, raw["roles"]) for name in raw["roles"]}
 
     @classmethod

@@ -12,7 +12,7 @@ What changes are the **demo shortcuts** around it.
 
 | Area | Now (demo) | Production |
 |---|---|---|
-| **Login** | ~~Hardcoded keys like `dev-admin-key` in `policies.yaml`~~ | ✅ JWT from an identity provider (see section 3) |
+| **Login** | ~~Hardcoded API keys in `policies.yaml`~~ | ✅ JWT from an identity provider (see section 3) |
 | **AI model** | Ollama on the laptop | AWS Bedrock, or a GPU server you run |
 | **Safety guard** | Llama Guard on the laptop | Bedrock Guardrails, or Llama Guard on 2+ servers. It fails closed, so if it is down, **every request is blocked** |
 | **Session store** | Postgres in Docker, password `zt` | Managed Postgres (RDS) with backups, password in a secrets manager |
@@ -125,6 +125,7 @@ user ── Authorization: Bearer <JWT> ──► Gateway ── checks signatur
 ### Run it locally
 
 ```bash
+python -m scripts.make_dev_secrets     # fills .env with random dev passwords
 docker compose up -d keycloak          # first start takes ~30 s
 TOKEN=$(python -m scripts.get_token alice)
 
@@ -133,16 +134,29 @@ curl -s http://127.0.0.1:8000/v1/sessions/demo-1/messages \
   -d '{"message": "Show the 3 most recent paid orders"}'
 ```
 
-Local users (dev passwords, **never** reuse them):
+Local users. Their passwords live only in your `.env`, never in git:
 
-| User | Role | Password |
+| User | Role | Password in `.env` |
 |---|---|---|
-| alice | analyst | `alice-dev-pass` |
-| dave | analyst | `dave-dev-pass` |
-| bob | admin | `bob-dev-pass` |
-| carol | approver | `carol-dev-pass` |
+| alice | analyst | `ZT_ALICE_PASSWORD` |
+| dave | analyst | `ZT_DAVE_PASSWORD` |
+| bob | admin | `ZT_BOB_PASSWORD` |
+| carol | approver | `ZT_CAROL_PASSWORD` |
 
-Keycloak admin console: http://localhost:8080 (admin / admin).
+Keycloak admin console: http://localhost:8080, user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`.
+
+### Where the dev secrets live
+
+- **Nothing secret is in git.** [docker-compose.yml](docker-compose.yml), the Keycloak realm and the
+  app read every password from `.env`, which `.gitignore` keeps out of the repo.
+- [scripts/make_dev_secrets.py](scripts/make_dev_secrets.py) creates `.env` from
+  [.env.example](.env.example) if needed and fills every `change-me` value with a random one. It
+  never overwrites a value you set yourself, and it sets the file to owner-only (`600`).
+- `docker compose` refuses to start if a password is missing, instead of falling back to a weak default.
+- `AUTH_MODE=api_key` keys come from `DEV_API_KEYS` in `.env` (`role=key,role=key`), not from
+  `policies.yaml`.
+- Early commits of this repo contained fixed dev passwords. They were rotated, so those old values
+  no longer work anywhere.
 
 ### Dev-only shortcuts: do not ship these
 
@@ -189,10 +203,11 @@ Files: [Dockerfile](Dockerfile), [.dockerignore](.dockerignore), `GET /healthz` 
 ### Build and run it locally
 
 ```bash
+python -m scripts.make_dev_secrets
 docker compose up -d postgres keycloak
 docker build -t zt-gateway:dev .
 docker run -d --name zt-gateway --network agentic_si_default -p 127.0.0.1:8000:8000 \
-  -e DATABASE_URL=postgresql://zt:zt@postgres:5432/zt \
+  -e DATABASE_URL="postgresql://zt:$(grep ^POSTGRES_PASSWORD= .env | cut -d= -f2)@postgres:5432/zt" \
   -e JWT_JWKS_URL=http://keycloak:8080/realms/zt/protocol/openid-connect/certs \
   -e PHOENIX_ENDPOINT=http://phoenix:6006/v1/traces \
   -e OLLAMA_URL=http://<host-ip>:11434 \

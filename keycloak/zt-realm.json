@@ -41,7 +41,7 @@
       "emailVerified": true,
       "firstName": "Alice",
       "lastName": "Analyst",
-      "credentials": [{"type": "password", "value": "alice-dev-pass", "temporary": false}],
+      "credentials": [{"type": "password", "value": "${ZT_ALICE_PASSWORD}", "temporary": false}],
       "realmRoles": ["analyst"]
     },
     {
@@ -51,7 +51,7 @@
       "emailVerified": true,
       "firstName": "Dave",
       "lastName": "Analyst",
-      "credentials": [{"type": "password", "value": "dave-dev-pass", "temporary": false}],
+      "credentials": [{"type": "password", "value": "${ZT_DAVE_PASSWORD}", "temporary": false}],
       "realmRoles": ["analyst"]
     },
     {
@@ -61,7 +61,7 @@
       "emailVerified": true,
       "firstName": "Bob",
       "lastName": "Admin",
-      "credentials": [{"type": "password", "value": "bob-dev-pass", "temporary": false}],
+      "credentials": [{"type": "password", "value": "${ZT_BOB_PASSWORD}", "temporary": false}],
       "realmRoles": ["admin"]
     },
     {
@@ -71,7 +71,7 @@
       "emailVerified": true,
       "firstName": "Carol",
       "lastName": "Approver",
-      "credentials": [{"type": "password", "value": "carol-dev-pass", "temporary": false}],
+      "credentials": [{"type": "password", "value": "${ZT_CAROL_PASSWORD}", "temporary": false}],
       "realmRoles": ["approver"]
     }
   ]

@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: zt
-      POSTGRES_PASSWORD: zt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run python -m scripts.make_dev_secrets}
       POSTGRES_DB: zt
     ports:
       - "127.0.0.1:5434:5432"
@@ -21,7 +21,11 @@ services:
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run python -m scripts.make_dev_secrets}
+      ZT_ALICE_PASSWORD: ${ZT_ALICE_PASSWORD:?run python -m scripts.make_dev_secrets}
+      ZT_DAVE_PASSWORD: ${ZT_DAVE_PASSWORD:?run python -m scripts.make_dev_secrets}
+      ZT_BOB_PASSWORD: ${ZT_BOB_PASSWORD:?run python -m scripts.make_dev_secrets}
+      ZT_CAROL_PASSWORD: ${ZT_CAROL_PASSWORD:?run python -m scripts.make_dev_secrets}
     ports:
       - "8080:8080"
     volumes:
