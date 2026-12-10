@@ -1,0 +1,14 @@
+.venv
+.env
+.env.*
+.git
+logs
+data
+__pycache__
+*.pyc
+tests
+sandbox
+keycloak
+*.pdf
+*.md
+docker-compose.yml

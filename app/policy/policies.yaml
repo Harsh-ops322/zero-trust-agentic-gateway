@@ -1,0 +1,30 @@
+api_keys:
+  dev-analyst-key: analyst
+  dev-admin-key: admin
+  dev-approver-key: approver
+
+roles:
+  analyst:
+    tools:
+      http_get:
+        allow_hosts: [127.0.0.1, httpbin.org, en.wikipedia.org]
+      sql_query:
+        tables: [orders, products]
+        max_rows: 50
+      run_python:
+        max_timeout_s: 10
+
+  admin:
+    inherits: analyst
+    tools:
+      sql_query:
+        tables: [orders, products, users]
+        deny_columns: [password_hash]
+        max_rows: 500
+        review_over_rows: 100
+      send_email:
+        allow_domains: [example.com]
+        require_approval: true
+
+  approver:
+    tools: {}

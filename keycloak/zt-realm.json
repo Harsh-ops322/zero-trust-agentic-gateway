@@ -1,0 +1,78 @@
+{
+  "realm": "zt",
+  "enabled": true,
+  "sslRequired": "external",
+  "accessTokenLifespan": 300,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {"name": "analyst", "description": "Read-only data tools"},
+      {"name": "admin", "description": "Analyst tools plus users table and email"},
+      {"name": "approver", "description": "Approves high-risk actions, has no tools"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "zt-cli",
+      "name": "Zero-Trust Gateway local CLI",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "gateway-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "zt-gateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.com",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Analyst",
+      "credentials": [{"type": "password", "value": "alice-dev-pass", "temporary": false}],
+      "realmRoles": ["analyst"]
+    },
+    {
+      "username": "dave",
+      "enabled": true,
+      "email": "dave@example.com",
+      "emailVerified": true,
+      "firstName": "Dave",
+      "lastName": "Analyst",
+      "credentials": [{"type": "password", "value": "dave-dev-pass", "temporary": false}],
+      "realmRoles": ["analyst"]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@example.com",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Admin",
+      "credentials": [{"type": "password", "value": "bob-dev-pass", "temporary": false}],
+      "realmRoles": ["admin"]
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@example.com",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Approver",
+      "credentials": [{"type": "password", "value": "carol-dev-pass", "temporary": false}],
+      "realmRoles": ["approver"]
+    }
+  ]
+}
