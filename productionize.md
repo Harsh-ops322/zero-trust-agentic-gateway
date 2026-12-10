@@ -33,7 +33,7 @@ What changes are the **demo shortcuts** around it.
 - [ ] Step 12: benchmark and attack suite (the numbers for the resume)
 
 ### Phase 1: make it shippable
-- [ ] `git init` and push to GitHub
+- [x] `git init` and push to GitHub (private repo `Harsh-ops322/zero-trust-agentic-gateway`)
 - [x] Dockerfile for the API (section 4)
 - [x] `/healthz` endpoint so the platform can restart a dead server
 - [ ] CI (GitHub Actions): run the tests **and** the attack suite on every change. A blocked attack that starts getting through fails the build
