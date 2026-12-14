@@ -1,0 +1,45 @@
+groups:
+  - name: zt-gateway
+    rules:
+      - alert: GatewayDown
+        expr: up{job="gateway"} == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: The gateway is not answering metric scrapes
+
+      - alert: GuardDown
+        expr: increase(zt_events_total{name="guard.unavailable"}[2m]) > 0
+        labels: {severity: page}
+        annotations:
+          summary: A guard layer failed. The gateway fails closed, so requests are being blocked
+
+      - alert: IdentityProviderDown
+        expr: increase(zt_events_total{name="event.auth_unavailable"}[2m]) > 0
+        labels: {severity: page}
+        annotations:
+          summary: The gateway cannot reach the identity provider, so logins return 503
+
+      - alert: AttackSpike
+        expr: increase(zt_events_total{name="event.input_blocked"}[5m]) > 20
+        labels: {severity: warn}
+        annotations:
+          summary: More than 20 prompts were blocked in 5 minutes
+
+      - alert: ToolDenialSpike
+        expr: increase(zt_events_total{name="event.tool_denied"}[5m]) > 20
+        labels: {severity: warn}
+        annotations:
+          summary: More than 20 tool calls were denied in 5 minutes
+
+      - alert: AuthFailureSpike
+        expr: increase(zt_events_total{name="event.auth_failed"}[5m]) > 30
+        labels: {severity: warn}
+        annotations:
+          summary: More than 30 failed logins or forged tokens in 5 minutes
+
+      - alert: TokenBudgetReached
+        expr: increase(zt_events_total{name="event.budget_exhausted"}[1h]) > 0
+        labels: {severity: info}
+        annotations:
+          summary: A user hit the daily token budget

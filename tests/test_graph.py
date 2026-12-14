@@ -8,11 +8,10 @@ from langgraph.types import Command
 from app.config import settings
 from app.graph.builder import build_graph
 from app.graph.nodes import Nodes
-from app.guard import heuristics
-from app.guard.pipeline import Verdict
-from app.policy.acl import ACL
-from app.policy.enforcer import PolicyEnforcer
 from app.tools import mailer
+from app.tools.registry import TOOLS
+from zt_guard import ACL, PolicyEnforcer, Verdict
+from zt_guard.guard import heuristics
 
 
 class ScriptedLLM:
@@ -37,7 +36,7 @@ def tool_call(name, args, call_id="call_1"):
 
 
 def make_graph(responses):
-    nodes = Nodes(ScriptedLLM(responses), HeuristicGuard(), PolicyEnforcer(ACL(settings.policy_file)))
+    nodes = Nodes(ScriptedLLM(responses), HeuristicGuard(), PolicyEnforcer(ACL(settings.policy_file), TOOLS))
     return build_graph(nodes, InMemorySaver())
 
 

@@ -31,6 +31,29 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "zt-approver",
+      "name": "Zero-Trust Gateway approver page",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8000/approver", "https://localhost:8443/approver"],
+      "webOrigins": ["http://localhost:8000", "https://localhost:8443"],
+      "attributes": {"pkce.code.challenge.method": "S256"},
+      "protocolMappers": [
+        {
+          "name": "gateway-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "zt-gateway",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [

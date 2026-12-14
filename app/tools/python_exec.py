@@ -7,7 +7,7 @@ from requests.exceptions import ReadTimeout
 
 from ..config import settings
 from ..policy.schemas import RunPythonArgs
-from .base import ToolError
+from zt_guard.tools import ToolError
 
 MAX_OUTPUT = 8_000
 

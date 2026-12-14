@@ -1,12 +1,9 @@
 from typing import Annotated 
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl
+from pydantic import EmailStr, Field, HttpUrl
+from zt_guard.tools import Strict
 
 Ident = Annotated[str, Field(pattern=r"^[a-z_][a-z0-9_]{0,62}$")]
-
-
-class Strict(BaseModel):
-    model_config = ConfigDict(extra='forbid')
 
 
 class HttpGetArgs(Strict):

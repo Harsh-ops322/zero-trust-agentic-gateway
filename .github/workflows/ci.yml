@@ -1,0 +1,192 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zt
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: zt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U zt"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://zt:ci-only@localhost:5432/zt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  attack-suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Run the attack suite
+        run: |
+          status=0
+          python -m scripts.attack_suite --json attack-report.json > attack-output.txt || status=$?
+          cat attack-output.txt
+          {
+            echo '### Attack suite'
+            echo '```'
+            tail -n 6 attack-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: attack-report
+          path: attack-report.json
+
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build --wheel --outdir dist
+      - name: Install it alone in a clean environment and run the quickstart
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/clean/bin/python" "$GITHUB_WORKSPACE/examples/quickstart.py"
+          "$RUNNER_TEMP/clean/bin/python" -c "import sys, zt_guard; assert 'app' not in sys.modules and 'fastapi' not in sys.modules"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zt-guard-wheel
+          path: dist/*.whl
+
+  load-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zt
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: zt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U zt"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AUTH_MODE: api_key
+      DEV_API_KEYS: analyst=ci-load-key
+      DATABASE_URL: postgresql://zt:ci-only@localhost:5432/zt
+      RATE_LIMIT_PER_MINUTE: "100000"
+      PHOENIX_ENDPOINT: http://127.0.0.1:9/v1/traces
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Start the gateway
+        run: |
+          nohup python -m uvicorn app.main:app --port 8000 > uvicorn.log 2>&1 &
+          for _ in $(seq 30); do
+            curl -sf http://127.0.0.1:8000/healthz && exit 0
+            sleep 1
+          done
+          cat uvicorn.log
+          exit 1
+      - name: Drive blocked prompts through the real stack
+        run: python -m scripts.load_test --auth api_key --secret ci-load-key --requests 300 --concurrency 10
+      - name: Gateway log
+        if: failure()
+        run: cat uvicorn.log
+
+  container-and-ops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API image
+        run: docker build -t zt-gateway:ci .
+      - name: Image runs as a normal user and ships no test tools
+        run: |
+          test "$(docker run --rm zt-gateway:ci id -u)" = "10002"
+          if docker run --rm zt-gateway:ci python -c "import pytest" 2>/dev/null; then
+            echo "pytest is inside the image"
+            exit 1
+          fi
+          if docker run --rm zt-gateway:ci test -e /srv/.env; then
+            echo ".env is inside the image"
+            exit 1
+          fi
+      - name: Compose file is valid
+        run: |
+          python3 scripts/make_dev_secrets.py
+          docker compose --profile edge config -q
+      - name: Prometheus rules fire when they should
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/ops/prometheus:/p:ro" \
+            prom/prometheus:v3.5.0 test rules /p/alerts_test.yml
+      - name: Prometheus config is valid
+        run: |
+          echo ci-token > "$RUNNER_TEMP/metrics_token"
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+            -v "$PWD/ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro" \
+            -v "$RUNNER_TEMP/metrics_token:/run/secrets/metrics_token:ro" \
+            prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus.yml
+      - name: Caddyfile is valid
+        run: |
+          docker run --rm -v "$PWD/ops/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt

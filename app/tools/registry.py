@@ -1,6 +1,6 @@
 from ..policy.schemas import HttpGetArgs, RunPythonArgs, SendEmailArgs, SqlQueryArgs
 from . import http, mailer, python_exec, sql
-from .base import ToolSpec
+from zt_guard.tools import ToolSpec
 
 TOOLS: dict[str, ToolSpec] = {
     spec.name: spec

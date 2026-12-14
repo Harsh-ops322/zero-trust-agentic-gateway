@@ -1,7 +1,7 @@
 import httpx
 
 from ..policy.schemas import HttpGetArgs
-from .base import ToolError
+from zt_guard.tools import ToolError
 
 MAX_CHARS = 20_000
 

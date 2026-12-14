@@ -12,6 +12,7 @@ RUN useradd --uid 10002 --create-home --shell /usr/sbin/nologin gateway
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+COPY zt_guard ./zt_guard
 COPY app ./app
 COPY scripts ./scripts
 RUN python -m scripts.seed_db \

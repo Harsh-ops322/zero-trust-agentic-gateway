@@ -5,7 +5,7 @@ from contextlib import closing
 
 from ..config import settings
 from ..policy.schemas import SqlQueryArgs
-from .base import ToolError
+from zt_guard.tools import ToolError
 
 
 def authorize(args: SqlQueryArgs, rule: dict) -> tuple[str, str]:

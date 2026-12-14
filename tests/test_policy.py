@@ -1,13 +1,13 @@
 import pytest
 
 from app.config import settings
-from app.policy.acl import ACL
-from app.policy.enforcer import PolicyEnforcer
+from app.tools.registry import TOOLS
+from zt_guard import ACL, PolicyEnforcer
 
 
 @pytest.fixture(scope="module")
 def enforcer():
-    return PolicyEnforcer(ACL(settings.policy_file))
+    return PolicyEnforcer(ACL(settings.policy_file), TOOLS)
 
 
 def test_allows_permitted_query(enforcer):

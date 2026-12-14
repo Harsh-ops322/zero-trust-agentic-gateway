@@ -1,9 +1,13 @@
+import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import ValidationError
 
-from ..tools.registry import TOOLS
+from ..events import security_event
+from ..metrics import metrics
+from ..tools import ToolSpec
 from .acl import ACL
 
 Action = Literal["allow", "deny", "review"]
@@ -25,11 +29,21 @@ def _schema_errors(exc: ValidationError) -> str:
 
 
 class PolicyEnforcer:
-    def __init__(self, acl: ACL) -> None:
+    def __init__(self, acl: ACL, tools: Mapping[str, ToolSpec]) -> None:
         self.acl = acl
+        self.tools = tools
 
     def evaluate(self, role: str, tool: str, raw_args: dict) -> Decision:
-        spec = TOOLS.get(tool)
+        start = time.perf_counter_ns()
+        decision = self._decide(role, tool, raw_args)
+        metrics.observe("policy_us", (time.perf_counter_ns() - start) / 1000)
+        metrics.inc(f"policy.{decision.action}")
+        if decision.action == "deny":
+            security_event("tool_denied", role=role, tool=tool, args=raw_args, reason=decision.reason)
+        return decision
+
+    def _decide(self, role: str, tool: str, raw_args: dict) -> Decision:
+        spec = self.tools.get(tool)
         if spec is None:
             return Decision("deny", f"unknown tool '{tool}'")
         rule = self.acl.rule(role, tool)

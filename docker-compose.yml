@@ -13,8 +13,8 @@ services:
   phoenix:
     image: arizephoenix/phoenix:latest
     ports:
-      - "6006:6006"
-      - "4317:4317"
+      - "127.0.0.1:6006:6006"
+      - "127.0.0.1:4317:4317"
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
@@ -27,9 +27,57 @@ services:
       ZT_BOB_PASSWORD: ${ZT_BOB_PASSWORD:?run python -m scripts.make_dev_secrets}
       ZT_CAROL_PASSWORD: ${ZT_CAROL_PASSWORD:?run python -m scripts.make_dev_secrets}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./keycloak/zt-realm.json:/opt/keycloak/data/import/zt-realm.json:ro
 
+  gateway:
+    build: .
+    profiles: [edge]
+    depends_on: [postgres, keycloak, phoenix]
+    expose:
+      - "8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      REQUIRE_HTTPS: "true"
+      FORWARDED_ALLOW_IPS: "*"
+      DATABASE_URL: postgresql://zt:${POSTGRES_PASSWORD:?run python -m scripts.make_dev_secrets}@postgres:5432/zt
+      JWT_ISSUER: ${JWT_ISSUER:-http://localhost:8080/realms/zt}
+      JWT_JWKS_URL: http://keycloak:8080/realms/zt/protocol/openid-connect/certs
+      PHOENIX_ENDPOINT: http://phoenix:6006/v1/traces
+      OLLAMA_URL: ${OLLAMA_URL_FOR_CONTAINERS:-http://host.docker.internal:11434}
+      METRICS_TOKEN: ${METRICS_TOKEN:?run python -m scripts.make_dev_secrets}
+      APPROVAL_WEBHOOK_URL: ${APPROVAL_WEBHOOK_URL:-}
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [edge]
+    depends_on: [gateway]
+    ports:
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./ops/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [edge]
+    depends_on: [gateway]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    secrets:
+      - metrics_token
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
+
 volumes:
   pgdata:
+  caddy_data:

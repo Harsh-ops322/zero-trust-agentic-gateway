@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approvals - Zero-Trust Gateway</title>
+  <link rel="stylesheet" href="/approver/app.css">
+</head>
+<body>
+  <header>
+    <h1>Pending approvals</h1>
+    <div>
+      <span id="who"></span>
+      <button id="login" hidden>Sign in</button>
+      <button id="logout" hidden>Sign out</button>
+    </div>
+  </header>
+  <p id="status" role="status"></p>
+  <main id="queue"></main>
+  <script src="/approver/app.js" type="module"></script>
+</body>
+</html>

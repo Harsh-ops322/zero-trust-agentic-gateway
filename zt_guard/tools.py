@@ -1,16 +1,22 @@
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 Authorizer = Callable[[BaseModel, dict], tuple[str, str]]
-# takes argument and rules and returns allow and reason
 Runner = Callable[[BaseModel], Awaitable[str]]
-#runner is an async function  that takes arga and return text 
+
 
 class ToolError(Exception):
     pass
-# the one error that means the tool  failed 
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+def permit(args: BaseModel, rule: dict) -> tuple[str, str]:
+    return "allow", "permitted by role"
 
 
 @dataclass(frozen=True)
@@ -18,9 +24,8 @@ class ToolSpec:
     name: str
     description: str
     schema: type[BaseModel]
-    authorize: Authorizer
-    run: Runner
-# a read only box describing one tool 
+    authorize: Authorizer = permit
+    run: Runner | None = None
 
     def openai_schema(self) -> dict:
         return {
@@ -31,5 +36,3 @@ class ToolSpec:
                 "parameters": self.schema.model_json_schema(),
             },
         }
-
-        # turns the tool  to  the fuction  the ai understands turns pydantic into json 

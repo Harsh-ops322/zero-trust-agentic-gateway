@@ -1,0 +1,41 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'zt_events_total{name="guard.unavailable"}'
+        values: "0 0 0 3 3 3 3 3 3"
+      - series: 'zt_events_total{name="event.input_blocked"}'
+        values: "0+10x8"
+      - series: 'zt_events_total{name="event.auth_unavailable"}'
+        values: "0 0 0 0 0 0 0 0 0"
+      - series: 'up{job="gateway"}'
+        values: "1 1 1 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: GuardDown
+        exp_alerts:
+          - exp_labels: {severity: page, name: guard.unavailable}
+            exp_annotations:
+              summary: A guard layer failed. The gateway fails closed, so requests are being blocked
+      - eval_time: 8m
+        alertname: GuardDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: AttackSpike
+        exp_alerts:
+          - exp_labels: {severity: warn, name: event.input_blocked}
+            exp_annotations:
+              summary: More than 20 prompts were blocked in 5 minutes
+      - eval_time: 8m
+        alertname: IdentityProviderDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: GatewayDown
+        exp_alerts:
+          - exp_labels: {severity: page, job: gateway}
+            exp_annotations:
+              summary: The gateway is not answering metric scrapes

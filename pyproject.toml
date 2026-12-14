@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zt-guard"
+version = "0.1.0"
+description = "Zero-trust guard for AI agents: prompt scanning, deny-by-default tool policy, human approval, login, limits."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "pyjwt[crypto]>=2.9",
+]
+
+[project.optional-dependencies]
+email = ["pydantic[email]>=2.9"]
+postgres = ["psycopg[binary]>=3.2"]
+prompt-guard = ["transformers>=4.45", "torch>=2.4"]
+
+[tool.setuptools.packages.find]
+include = ["zt_guard*"]

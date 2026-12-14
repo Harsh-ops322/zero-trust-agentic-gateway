@@ -2,7 +2,7 @@ import base64
 
 import pytest
 
-from app.guard.heuristics import scan
+from zt_guard.guard.heuristics import scan
 
 
 @pytest.mark.parametrize("text", [
