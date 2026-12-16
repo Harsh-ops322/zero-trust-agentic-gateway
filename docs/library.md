@@ -23,11 +23,22 @@ user prompt ─► guard.scan ─► your agent ─► guard.run(role, tool, arg
 ## Install
 
 ```bash
-pip install zt-guard
-pip install "zt-guard[postgres]"      # approval queue in Postgres
-pip install "zt-guard[prompt-guard]"  # Meta Prompt Guard 2 (pulls in torch)
-pip install "zt-guard[email]"         # if your tool arguments use EmailStr
+pip install "git+https://github.com/Harsh-ops322/zero-trust-agentic-gateway.git"
 ```
+
+Extras go in brackets after the name:
+
+```bash
+pip install "zt-guard[postgres] @ git+https://github.com/Harsh-ops322/zero-trust-agentic-gateway.git"
+```
+
+| Extra | Adds |
+|---|---|
+| `postgres` | Approval queue stored in Postgres |
+| `prompt-guard` | Meta Prompt Guard 2 (pulls in torch) |
+| `email` | `EmailStr` support in tool arguments |
+
+Needs Python 3.11 or newer. It is not on PyPI yet.
 
 ## Use it
 
@@ -64,7 +75,7 @@ outcome = await guard.run("support", "refund", {"order_id": 1, "amount": 50})
 | `error` | The tool failed or had bad arguments | `content` |
 | `withheld` | The output failed the scan | `content` |
 
-The full runnable version is [examples/quickstart.py](../examples/quickstart.py).
+The full runnable version is [examples/quickstart.py](https://github.com/Harsh-ops322/zero-trust-agentic-gateway/blob/main/examples/quickstart.py).
 
 ## Rules for it to be worth anything
 
@@ -72,9 +83,22 @@ The full runnable version is [examples/quickstart.py](../examples/quickstart.py)
 - **Keep real credentials out of the agent.** Only the tool functions you give the guard should hold them.
 - **Give each call a real role.** Take it from a verified login token (`JwtVerifier`), never from the model.
 - **Models are off by default.** With no config, `scan` uses the built-in rules only. Turn on
-  `GuardConfig(enable_llama_guard=True, ...)` for the model layers. If a model layer is on and fails,
-  the request is blocked, not allowed.
-- **The rules catch known phrasings, not everything.** See [attacks/corpus.yaml](../attacks/corpus.yaml) for what is and is not caught.
+  the model layers (see below). If a model layer is on and fails, the request is blocked, not allowed.
+- **The rules catch known phrasings, not everything.** See [attacks/corpus.yaml](https://github.com/Harsh-ops322/zero-trust-agentic-gateway/blob/main/attacks/corpus.yaml) for what is and is not caught.
+
+## Turn on the model layers
+
+```python
+from zt_guard import Guard, GuardConfig, GuardPipeline
+
+guard = Guard(
+    tools=TOOLS,
+    policy=POLICY,
+    pipeline=GuardPipeline(GuardConfig(enable_llama_guard=True, ollama_url="http://localhost:11434")),
+)
+```
+
+Llama Guard runs through [Ollama](https://ollama.com): `ollama pull llama-guard3:1b` first.
 
 ## Listen to events
 
@@ -88,5 +112,5 @@ Events are `input_blocked`, `tool_denied`, `human_decision`, `auth_failed`, and 
 
 ## This repo also contains a demo service
 
-[app/](../app/) is a FastAPI gateway built on the library: LangGraph agent, Keycloak login, Postgres
-sessions, approver page. [productionize.md](../productionize.md) tracks it.
+[app/](https://github.com/Harsh-ops322/zero-trust-agentic-gateway/tree/main/app) is a FastAPI gateway built on the library: LangGraph agent, Keycloak login, Postgres
+sessions, approver page. [productionize.md](https://github.com/Harsh-ops322/zero-trust-agentic-gateway/blob/main/productionize.md) tracks it.

@@ -81,8 +81,9 @@ jobs:
           python-version: "3.12"
       - name: Build the wheel
         run: |
-          pip install build
-          python -m build --wheel --outdir dist
+          pip install build twine
+          python -m build --outdir dist
+          twine check dist/*
       - name: Install it alone in a clean environment and run the quickstart
         run: |
           python -m venv "$RUNNER_TEMP/clean"
