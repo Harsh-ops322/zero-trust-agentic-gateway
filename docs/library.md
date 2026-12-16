@@ -23,13 +23,8 @@ user prompt ─► guard.scan ─► your agent ─► guard.run(role, tool, arg
 ## Install
 
 ```bash
-pip install "git+https://github.com/Harsh-ops322/zero-trust-agentic-gateway.git"
-```
-
-Extras go in brackets after the name:
-
-```bash
-pip install "zt-guard[postgres] @ git+https://github.com/Harsh-ops322/zero-trust-agentic-gateway.git"
+pip install zt-guard
+pip install "zt-guard[postgres]"
 ```
 
 | Extra | Adds |
@@ -38,7 +33,7 @@ pip install "zt-guard[postgres] @ git+https://github.com/Harsh-ops322/zero-trust
 | `prompt-guard` | Meta Prompt Guard 2 (pulls in torch) |
 | `email` | `EmailStr` support in tool arguments |
 
-Needs Python 3.11 or newer. It is not on PyPI yet.
+Needs Python 3.11 or newer.
 
 ## Use it
 
