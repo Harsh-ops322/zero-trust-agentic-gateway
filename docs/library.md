@@ -81,6 +81,21 @@ The full runnable version is [examples/quickstart.py](https://github.com/Harsh-o
   the model layers (see below). If a model layer is on and fails, the request is blocked, not allowed.
 - **The rules catch known phrasings, not everything.** See [attacks/corpus.yaml](https://github.com/Harsh-ops322/zero-trust-agentic-gateway/blob/main/attacks/corpus.yaml) for what is and is not caught.
 
+## What the extras need
+
+| Extra | What it needs from you |
+|---|---|
+| Llama Guard model scan | Ollama installed, plus `ollama pull llama-guard3:1b` |
+| Prompt Guard model scan | `pip install "zt-guard[prompt-guard]"`, which downloads a model |
+| Real login (`JwtVerifier`) | Your own identity provider (Keycloak, Auth0, Okta) |
+| Approvals that survive a restart | A Postgres database, via `pip install "zt-guard[postgres]"` |
+
+What you still do yourself:
+
+- **Say who is calling.** The library does not log users in. Pass the role from a verified token to `guard.run`.
+- **Route every tool call through `guard.run`.** A tool the agent can reach another way is not guarded.
+- **Write the approval step.** The library says a call needs approval. You decide how a human answers (Slack, a web page, a prompt).
+
 ## Turn on the model layers
 
 ```python

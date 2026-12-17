@@ -45,6 +45,10 @@ data never leaves the database.
 
 ## Quick look at the library
 
+```bash
+pip install zt-guard
+```
+
 ```python
 from zt_guard import Guard, ToolSpec
 
@@ -54,7 +58,28 @@ verdict = await guard.scan(user_text)
 outcome = await guard.run("support", "refund", {"order_id": 1, "amount": 50})
 ```
 
-Runnable version: [examples/quickstart.py](examples/quickstart.py).
+Runnable version: [examples/quickstart.py](examples/quickstart.py). Full guide: [docs/library.md](docs/library.md).
+
+## What you need to run it
+
+Nothing to set up for the basics. `pip install zt-guard` and it runs inside your own Python program: no
+service, no API keys. The role check, argument validation, approval hook, masking and the built-in
+injection rules all work offline.
+
+Add these only if you want them:
+
+| Extra | What it needs from you |
+|---|---|
+| Llama Guard model scan | Ollama installed, plus `ollama pull llama-guard3:1b` |
+| Prompt Guard model scan | `pip install "zt-guard[prompt-guard]"`, which downloads a model |
+| Real login (`JwtVerifier`) | Your own identity provider (Keycloak, Auth0, Okta) |
+| Approvals that survive a restart | A Postgres database, via `pip install "zt-guard[postgres]"` |
+
+What you still do yourself:
+
+- **Say who is calling.** The library does not log users in. Pass the role from a verified token to `guard.run`.
+- **Route every tool call through `guard.run`.** A tool the agent can reach another way is not guarded.
+- **Write the approval step.** The library says a call needs approval. You decide how a human answers (Slack, a web page, a prompt).
 
 ## Quick look at the gateway
 
